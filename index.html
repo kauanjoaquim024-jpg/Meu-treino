@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="Acompanhe seus treinos Upper/Lower com progressão e gamificação.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Upper / Lower — Treino Gamificado</title>
+  <style>
+    :root{color-scheme:dark;--bg:#070b14;--surface:#0e1626;--surface2:#152036;--border:#24334f;--text:#f1f5f9;--muted:#94a3b8;--blue:#3b82f6;--green:#10b981;--gold:#f59e0b;--purple:#a855f7}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:16px 16px 40px;background:radial-gradient(circle at top,#101b33 0,var(--bg) 55%);color:var(--text);font:15px Inter,system-ui,sans-serif}
+    button,input{font:inherit}button{cursor:pointer}.container{max-width:900px;margin:auto}.card,.exercise,.mission,.achievement,.history{background:rgba(14,22,38,.96);border:1px solid var(--border);border-radius:15px;padding:15px;margin-bottom:13px}
+    .top,.between,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.top{margin-bottom:13px}h1{font-size:1.25rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 12px}p,.muted{color:var(--muted)}.muted{font-size:.82rem}
+    .btn,.tab{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font-weight:650}.btn.primary,.tab.active{background:var(--blue);border-color:var(--blue);color:white}.btn.good{background:#087f5b;border-color:#087f5b}.btn:disabled{opacity:.45;cursor:not-allowed}
+    .tabs,.divisions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tab{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:9px;margin:13px 0}.stat{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:10px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:1.15rem}
+    .track,.mini{height:9px;background:var(--surface2);border-radius:99px;overflow:hidden;border:1px solid var(--border)}.fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--green));width:0}
+    .exercise{background:var(--surface2)}.exercise h3{font-size:.98rem;margin:0 0 5px}.muscle{font-size:.73rem;color:#93c5fd}.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:12px 0}.set{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:9px;font-size:.82rem}.set input[type=number]{width:53px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:white;padding:5px;text-align:center}.set input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+    .hidden{display:none!important}.mission,.history,.achievement{background:var(--surface2)}.achievement.locked{opacity:.65}.achievement.unlocked{border-color:var(--green)}.rarity{font-size:.72rem;font-weight:800;text-transform:uppercase}.Comum{color:#cbd5e1}.Raro{color:#38bdf8}.Épico{color:#c084fc}.Lendário{color:#fb923c}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px}.notice{padding:10px 12px;border:1px solid #765b20;background:#33270f;border-radius:10px;color:#fde68a;font-size:.83rem;margin:10px 0}.success{color:#6ee7b7}.footer{font-size:.75rem;color:var(--muted);text-align:center;margin:18px 0}.bar{height:6px;background:var(--bg);border-radius:9px;overflow:hidden;margin-top:7px}.bar>div{height:100%;background:var(--green)}dialog{background:var(--surface);color:var(--text);border:2px solid var(--gold);border-radius:16px;max-width:350px;width:calc(100% - 30px)}dialog::backdrop{background:#020617d9}.dialog-actions{display:flex;justify-content:center;margin-top:15px}
+    @media(max-width:480px){body{padding:11px 10px 30px}.card{padding:12px}.top{align-items:flex-start}.tabs{display:grid;grid-template-columns:repeat(2,1fr)}.tab{width:100%}}
+  </style>
+</head>
+<body>
+<main class="container">
+  <section class="card">
+    <div class="top">
+      <div><h1>Upper / Lower Gamificado</h1><div class="muted" id="rank">Patente: Recruta • Combo: 1,00x</div></div>
+      <div class="row"><button class="btn" id="sound">Som: ligado</button><button class="btn" id="reset">Resetar</button></div>
+    </div>
+    <div class="track"><div class="fill" id="xpFill"></div></div>
+    <div class="stats">
+      <div class="stat"><small>Nível</small><strong id="level">1</strong></div>
+      <div class="stat"><small>XP neste nível</small><strong id="xp">0 / 250</strong></div>
+      <div class="stat"><small>Streak</small><strong id="streak">0 dias</strong></div>
+      <div class="stat"><small>Séries concluídas</small><strong id="sets">0</strong></div>
+    </div>
+  </section>
+
+  <nav class="tabs" aria-label="Navegação">
+    <button class="tab active" data-tab="treino">Treino</button><button class="tab" data-tab="missoes">Missões</button>
+    <button class="tab" data-tab="conquistas">Conquistas</button><button class="tab" data-tab="historico">Histórico</button>
+  </nav>
+
+  <section class="card view" id="view-treino">
+    <div class="divisions" id="divisions"></div>
+    <div id="exercises"></div>
+    <div class="notice">Marque cada série somente depois de concluí-la. A carga só aumenta quando todas as séries daquele exercício atingirem o limite superior de repetições com boa técnica e sem dor.</div>
+    <div class="between"><span class="muted" id="sessionStatus">Nenhuma série concluída nesta sessão.</span><button class="btn good" id="finish">Concluir treino</button></div>
+  </section>
+  <section class="card view hidden" id="view-missoes"><h2>Missões semanais</h2><div id="missions"></div></section>
+  <section class="card view hidden" id="view-conquistas"><h2>Conquistas</h2><div class="grid" id="achievements"></div></section>
+  <section class="card view hidden" id="view-historico"><h2>Histórico de sessões</h2><div id="history"></div></section>
+  <p class="footer">Seus dados ficam salvos neste dispositivo e navegador. Exporte ou faça backup antes de limpar os dados do navegador.</p>
+</main>
+<dialog id="levelDialog"><h2 id="levelTitle">Novo nível!</h2><p id="levelText"></p><div class="dialog-actions"><button class="btn primary" id="closeDialog">Continuar</button></div></dialog>
+<script>
+"use strict";
+const KEY="upper_lower_gamificado_v2";
+const defaults={
+ xp:0,level:1,streak:0,lastWorkoutDate:null,combo:0,sound:true,totalSets:0,totalWorkouts:0,totalVolume:0,progressions:0,
+ claimed:{},unlocked:[],history:[],division:"Upper A",tab:"treino",
+ divisions:{
+ "Upper A":[
+  ["ua1","Supino inclinado com barra","Peito",3,8,12,20,2.5],["ua2","Puxada aberta barra reta","Costas",3,8,12,25,2.5],
+  ["ua3","Supino reto com barra","Peito",3,8,12,20,2.5],["ua4","Remada baixa supinada","Costas",3,10,12,20,2.5],
+  ["ua5","Elevação lateral com halteres","Ombros",3,12,15,4,1],["ua6","Tríceps francês","Tríceps",3,10,12,12,2],["ua7","Rosca direta com halteres","Bíceps",3,10,12,5,1]],
+ "Lower A":[
+  ["la1","Agachamento hack","Quadríceps / glúteos",3,8,12,10,5],["la2","Leg press 45°","Quadríceps / glúteos",3,10,12,20,5],
+  ["la3","Cadeira extensora","Quadríceps",3,12,15,20,2.5],["la4","Mesa flexora","Posterior",3,10,12,15,2.5],["la5","Panturrilha no leg press","Panturrilha",4,12,15,20,5]],
+ "Upper B":[
+  ["ub1","Puxada neutra com triângulo","Costas",3,8,12,20,2.5],["ub2","Supino reto com barra","Peito",3,8,12,20,2.5],
+  ["ub3","Remada máquina neutra","Costas",3,10,12,15,2.5],["ub4","Crucifixo máquina","Peito",3,12,15,25,2.5],
+  ["ub5","Elevação lateral com halteres","Ombros",3,12,15,4,1],["ub6","Tríceps francês","Tríceps",3,10,12,12,2],["ub7","Rosca martelo sentado","Bíceps / antebraço",3,10,12,5,1]],
+ "Lower B":[
+  ["lb1","Leg press 45°","Quadríceps / glúteos",3,8,12,20,5],["lb2","Afundo","Quadríceps / glúteos",3,10,12,5,2],
+  ["lb3","Mesa flexora","Posterior",4,10,12,15,2.5],["lb4","Cadeira extensora","Quadríceps",3,12,15,20,2.5],
+  ["lb5","Panturrilha em pé","Panturrilha",4,12,15,10,2.5],["lb6","Abdominal supra/infra","Abdômen",3,15,20,0,0]]
+ }};
+let state=load();let session={};
+const ranks=[[1,"Recruta"],[3,"Iniciado"],[6,"Atleta"],[10,"Veterano"],[15,"Lenda"]];
+const missions=[
+ ["m1","Concluir 3 sessões nesta semana",3,()=>weeklyWorkouts()],["m2","Completar 30 séries nesta semana",30,()=>weeklySets()],
+ ["m3","Acumular 5.000 kg de volume nesta semana",5000,()=>weeklyVolume()],["m4","Conseguir 3 progressões nesta semana",3,()=>weeklyProgressions()]
+];
+const achievements=[
+ ["a1","Primeira série","Complete 1 série","Comum",50,()=>state.totalSets,1],["a2","Aquecimento feito","Complete 10 séries","Comum",100,()=>state.totalSets,10],
+ ["a3","Treino concluído","Finalize 1 sessão","Comum",120,()=>state.totalWorkouts,1],["a4","Primeiro passo de ferro","Faça 1 progressão","Comum",120,()=>state.progressions,1],
+ ["a5","Combo inicial","Complete 5 séries em sequência","Comum",100,()=>state.combo,5],["a6","Ritmo constante","Finalize 4 sessões","Raro",200,()=>state.totalWorkouts,4],
+ ["a7","50 séries na conta","Complete 50 séries","Raro",220,()=>state.totalSets,50],["a8","Volume em alta","Some 10.000 kg","Raro",250,()=>state.totalVolume,10000],
+ ["a9","Sobrecarga progressiva","Faça 5 progressões","Raro",240,()=>state.progressions,5],["a10","Nível 5","Alcance o nível 5","Raro",200,()=>state.level,5],
+ ["a11","Máquina de Upper/Lower","Finalize 12 sessões","Épico",400,()=>state.totalWorkouts,12],["a12","150 séries de disciplina","Complete 150 séries","Épico",420,()=>state.totalSets,150],
+ ["a13","35 toneladas movidas","Some 35.000 kg","Épico",450,()=>state.totalVolume,35000],["a14","Mestre da progressão","Faça 12 progressões","Épico",450,()=>state.progressions,12],
+ ["a15","Evolução contínua","Finalize 25 sessões","Lendário",800,()=>state.totalWorkouts,25],["a16","100 toneladas de aço","Some 100.000 kg","Lendário",900,()=>state.totalVolume,100000],
+ ["a17","Patente Lenda","Alcance o nível 15","Lendário",1000,()=>state.level,15],["a18","Implacável","Faça 25 progressões","Lendário",950,()=>state.progressions,25]
+];
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s?{...clone(defaults),...s,divisions:s.divisions||clone(defaults.divisions)}:clone(defaults)}catch{return clone(defaults)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function dateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function weekKey(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()+3-(x.getDay()+6)%7);const first=new Date(x.getFullYear(),0,4);const w=1+Math.round(((x-first)/86400000-3+(first.getDay()+6)%7)/7);return `${x.getFullYear()}-W${w}`}
+function weekStats(){return state.history.filter(h=>h.week===weekKey())}
+function weeklyWorkouts(){return weekStats().length}
+function weeklySets(){return weekStats().reduce((a,h)=>a+h.sets,0)}
+function weeklyVolume(){return weekStats().reduce((a,h)=>a+h.volume,0)}
+function weeklyProgressions(){return weekStats().reduce((a,h)=>a+h.progressions,0)}
+function rank(){return ranks.filter(r=>state.level>=r[0]).at(-1)[1]}
+function nextXP(){return state.level*250}
+function multiplier(){return 1+Math.min(state.combo,10)*.05}
+function sound(freq=520){if(!state.sound)return;try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;g.gain.value=.06;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.12);o.stop(c.currentTime+.12);o.onended=()=>c.close()}catch{}}
+function award(amount,reason){const gain=Math.round(amount*multiplier()),old=state.level;state.xp+=gain;while(state.xp>=nextXP()){state.xp-=nextXP();state.level++}if(state.level>old){document.querySelector("#levelTitle").textContent=`Nível ${state.level} alcançado!`;document.querySelector("#levelText").textContent=`Patente: ${rank()}.`;document.querySelector("#levelDialog").showModal();sound(780)}return gain}
+function checkAchievements(){for(const a of achievements){if(!state.unlocked.includes(a[0])&&a[5]()>=a[6]){state.unlocked.push(a[0]);award(a[4],a[1])}}}
+function setupSession(){session={};for(const list of Object.values(state.divisions))for(const e of list)session[e[0]]={reps:Array(e[3]).fill(e[4]),done:Array(e[3]).fill(false)}}
+function currentExercises(){return state.divisions[state.division]||[]}
+function switchTab(tab){state.tab=tab;document.querySelectorAll(".view").forEach(x=>x.classList.toggle("hidden",x.id!==`view-${tab}`));document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));save()}
+function renderTop(){const need=nextXP();document.querySelector("#level").textContent=state.level;document.querySelector("#xp").textContent=`${state.xp} / ${need}`;document.querySelector("#xpFill").style.width=`${Math.min(100,state.xp/need*100)}%`;document.querySelector("#streak").textContent=`${state.streak} dias`;document.querySelector("#sets").textContent=state.totalSets;document.querySelector("#rank").textContent=`Patente: ${rank()} • Combo: ${multiplier().toFixed(2).replace(".",",")}x`;document.querySelector("#sound").textContent=state.sound?"Som: ligado":"Som: mudo"}
+function renderExercises(){
+ const root=document.querySelector("#exercises");root.innerHTML="";
+ for(const e of currentExercises()){
+  const [id,name,muscle,count,min,max,weight,step]=e;const s=session[id]||{reps:Array(count).fill(min),done:Array(count).fill(false)};
+  const el=document.createElement("article");el.className="exercise";
+  const title=document.createElement("div");title.className="between";title.innerHTML=`<div><h3>${name}</h3><span class="muscle">${muscle}</span></div><strong>${weight} kg</strong>`;el.append(title);
+  const info=document.createElement("div");info.className="muted";info.textContent=`${count} séries • alvo ${min}–${max} reps • incremento +${step} kg`;el.append(info);
+  const sets=document.createElement("div");sets.className="sets";
+  for(let i=0;i<count;i++){const label=document.createElement("label");label.className="set";label.innerHTML=`<span>S${i+1}</span>`;const input=document.createElement("input");input.type="number";input.min="1";input.max="30";input.inputMode="numeric";input.value=s.reps[i];input.setAttribute("aria-label",`${name}, série ${i+1}, repetições`);input.addEventListener("change",()=>{const v=Math.max(1,Math.min(30,Number(input.value)||min));session[id].reps[i]=v;input.value=v;save()});const check=document.createElement("input");check.type="checkbox";check.checked=s.done[i];check.setAttribute("aria-label",`Marcar série ${i+1} concluída`);check.addEventListener("change",()=>{session[id].done[i]=check.checked;state.combo=check.checked?state.combo+1:Math.max(0,state.combo-1);sound(440+Math.min(state.combo,12)*20);renderTop();renderStatus();save()});label.append(input,check);sets.append(label)}
+  el.append(sets);const last=document.createElement("div");last.className="muted";last.textContent=`${e.lastAction||"Carga inicial"} `;el.append(last);root.append(el)
+ }
+ renderStatus()
+}
+function renderStatus(){const total=currentExercises().reduce((n,e)=>n+(session[e[0]]?.done.filter(Boolean).length||0),0);const planned=currentExercises().reduce((n,e)=>n+e[3],0);document.querySelector("#sessionStatus").textContent=`${total} de ${planned} séries marcadas como concluídas.`}
+function renderDivisions(){const root=document.querySelector("#divisions");root.innerHTML="";Object.keys(state.divisions).forEach(d=>{const b=document.createElement("button");b.className=`btn ${d===state.division?"primary":""}`;b.textContent=d;b.onclick=()=>{state.division=d;save();renderDivisions();renderExercises()};root.append(b)})}
+function renderMissions(){const root=document.querySelector("#missions");root.innerHTML="";const wk=weekKey();const vals=[weeklyWorkouts(),weeklySets(),weeklyVolume(),weeklyProgressions()];missions.forEach((m,i)=>{const claimed=state.claimed[wk]?.includes(m[0]);const value=Math.min(m[2],vals[i]);const d=document.createElement("div");d.className="mission";const title=document.createElement("strong");title.textContent=m[1];const p=document.createElement("p");p.className="muted";p.textContent=`${value}/${m[2]} • Recompensa: ${[250,200,300,350][i]} XP`;const b=document.createElement("button");b.className="btn "+(value>=m[2]&&!claimed?"good":"");b.textContent=claimed?"Resgatada":value>=m[2]?"Resgatar":"Em andamento";b.disabled=value<m[2]||claimed;b.onclick=()=>{state.claimed[wk]=state.claimed[wk]||[];state.claimed[wk].push(m[0]);award([250,200,300,350][i],"Missão");sound(780);save();renderAll()};d.append(title,p,b);root.append(d)})}
+function renderAchievements(){const root=document.querySelector("#achievements");root.innerHTML="";achievements.forEach(a=>{const done=state.unlocked.includes(a[0]),pct=Math.min(100,100*a[5]()/a[6]);const d=document.createElement("div");d.className=`achievement ${done?"unlocked":"locked"}`;d.innerHTML=`<div class="between"><span class="rarity ${a[3]}">${a[3]}</span><span class="muted">+${a[4]} XP</span></div><strong>${done?"🏅":"🔒"} ${a[1]}</strong><p class="muted">${a[2]}</p><div class="bar"><div style="width:${pct}%"></div></div>`;root.append(d)})}
+function renderHistory(){const root=document.querySelector("#history");root.innerHTML="";if(!state.history.length){root.textContent="Nenhum treino concluído ainda.";return}state.history.forEach(h=>{const d=document.createElement("div");d.className="history";d.innerHTML=`<strong>${h.division}</strong><p class="muted">${h.date} • ${h.sets} séries • ${Math.round(h.volume)} kg de volume • ${h.progressions} progressões</p>`;root.append(d)})}
+function renderAll(){renderTop();renderDivisions();renderExercises();renderMissions();renderAchievements();renderHistory();switchTab(state.tab||"treino")}
+function finishWorkout(){
+ const exs=currentExercises();const incomplete=exs.reduce((n,e)=>n+e[3]-(session[e[0]]?.done.filter(Boolean).length||0),0);
+ if(incomplete){alert(`Ainda faltam ${incomplete} séries para marcar. Conclua ou ajuste a sessão antes de finalizar.`);return}
+ if(!confirm(`Finalizar ${state.division}? Isso registrará a sessão e aplicará a progressão.`))return;
+ let volume=0,progressions=0,sets=0;
+ for(const e of exs){const s=session[e[0]],completed=s.reps.filter((r,i)=>s.done[i]);sets+=completed.length;volume+=completed.reduce((sum,r)=>sum+r*e[6],0);if(completed.length===e[3]&&completed.every(r=>r>=e[5])&&e[7]>0){e[6]=Number((e[6]+e[7]).toFixed(2));e.lastAction=`Aumentou ${e[7]} kg após atingir ${e[5]} reps em todas as séries`;progressions++}else if(e[7]===0){e.lastAction="Peso corporal: priorize execução controlada"}else{e.lastAction=`Manteve ${e[6]} kg; busque chegar a ${e[5]} reps`} }
+ const today=dateKey(),prev=state.lastWorkoutDate;if(prev!==today){if(prev){const d=new Date(prev+"T12:00:00"),now=new Date(today+"T12:00:00");state.streak=(Math.round((now-d)/86400000)===1)?state.streak+1:1}else state.streak=1;state.lastWorkoutDate=today}
+ state.totalWorkouts++;state.totalSets+=sets;state.totalVolume+=volume;state.progressions+=progressions;
+ state.history.unshift({date:new Date().toLocaleString("pt-BR"),day:today,week:weekKey(),division:state.division,sets,volume,progressions});
+ award(140+progressions*35,state.division);checkAchievements();sound(650);save();setupSession();renderAll();alert(`Treino registrado! ${sets} séries • ${Math.round(volume)} kg de volume • ${progressions} progressões.`)
+}
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+document.querySelector("#finish").addEventListener("click",finishWorkout);
+document.querySelector("#sound").addEventListener("click",()=>{state.sound=!state.sound;save();renderTop();sound(600)});
+document.querySelector("#reset").addEventListener("click",()=>{if(confirm("Apagar todo o progresso e voltar ao início? Esta ação não pode ser desfeita.")){state=clone(defaults);setupSession();save();renderAll()}});
+document.querySelector("#closeDialog").addEventListener("click",()=>document.querySelector("#levelDialog").close());
+setupSession();renderAll();
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
